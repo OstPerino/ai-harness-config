@@ -62,6 +62,52 @@ class InstallerCases(unittest.TestCase):
             for reference in references:
                 self.assertTrue((self.base / reference.replace('[page-name]', 'overview')).is_file(), reference)
 
+    def test_native_rewrite_removing_marker_and_owned_table_is_repaired(self):
+        brainstorming = self.skills / 'brainstorming'
+        brainstorming.mkdir(parents=True)
+        (brainstorming / 'SKILL.md').write_text('fixture')
+        self.run_install()
+        config = self.codex / 'config.toml'
+        foreign = '[mcp_servers.synthetic]\ncommand = "fixture"\n'
+        config.write_text(foreign + '# <<< ai-harness-config\n')
+        self.run_install('--dry-run')
+        self.assertEqual(config.read_text(), foreign + '# <<< ai-harness-config\n')
+        self.run_install()
+        repaired = config.read_text()
+        self.assertTrue(repaired.startswith(foreign))
+        self.assertEqual(repaired.count('[[skills.config]]'), 1)
+        self.run_install()
+        self.assertEqual(config.read_text(), repaired)
+        self.run_install('--uninstall')
+        self.assertEqual(config.read_text(), foreign)
+
+    def test_native_rewrite_retains_reformatted_owned_table_and_foreign_skill(self):
+        brainstorming = self.skills / 'brainstorming'
+        brainstorming.mkdir(parents=True)
+        (brainstorming / 'SKILL.md').write_text('fixture')
+        self.run_install()
+        config = self.codex / 'config.toml'
+        foreign = '[[skills.config]]\npath = "unrelated"\nenabled = true\n'
+        owned = f"[[skills.config]]\nenabled=false\npath='{brainstorming}/SKILL.md'\n"
+        config.write_text(owned + foreign)
+        self.run_install('--uninstall')
+        self.assertEqual(config.read_text(), foreign)
+
+    def test_orphan_marker_never_grants_ownership_of_edited_or_foreign_settings(self):
+        brainstorming = self.skills / 'brainstorming'
+        brainstorming.mkdir(parents=True)
+        (brainstorming / 'SKILL.md').write_text('fixture')
+        self.run_install()
+        config = self.codex / 'config.toml'
+        original = config.read_text().replace('# >>> ai-harness-config\n', '')
+        for changed in [original.replace('enabled = false', 'enabled = true'),
+                        original.replace('enabled = false', 'enabled = 0'),
+                        original.replace('enabled = false', 'enabled = false\nowner = "foreign"'),
+                        'value = """\n# <<< ai-harness-config\n"""\n']:
+            config.write_text(changed)
+            self.run_install('--uninstall', success=False)
+            self.assertEqual(config.read_text(), changed)
+
     def test_native_trust_tables_inside_managed_block_survive_update(self):
         self.codex.mkdir(parents=True)
         brainstorming = self.skills / 'brainstorming'

@@ -45,7 +45,54 @@ def add_block(text, body, markers):
     return text + ('' if not text or text.endswith('\n') else '\n') + markers[0] + '\n' + body.rstrip('\n') + '\n' + markers[1] + '\n'
 
 
+def recover_config_block(text, owned):
+    original = tomllib.loads(text)
+    lines = text.splitlines(keepends=True)
+    clean = [line for line in lines if line.rstrip('\r\n') not in CONFIG_MARKERS]
+    remainder = ''.join(clean)
+    if tomllib.loads(remainder) != original:
+        fail('Config marker appears inside a TOML value')
+    entries = tomllib.loads(owned).get('skills', {}).get('config', [])
+    if len(entries) != 1 or set(entries[0]) != {'path', 'enabled'} or entries[0]['enabled'] is not False:
+        fail('Unrecognized config ownership in manifest')
+    expected = entries[0]
+    settings = original.get('skills', {}).get('config', [])
+    matching = [entry for entry in settings if entry.get('path') == expected['path']]
+    if not matching:
+        return remainder
+    if matching != [expected] or matching[0].get('enabled') is not False:
+        fail('Managed skill entry was changed or duplicated')
+    for start, line in enumerate(clean):
+        if not line.lstrip().startswith('[['):
+            continue
+        indexes = [start]
+        for index in range(start + 1, len(clean)):
+            value = clean[index].lstrip()
+            if value.strip() and not value.startswith('#'):
+                indexes.append(index)
+                if len(indexes) == 3:
+                    break
+        try:
+            candidate = tomllib.loads(''.join(clean[index] for index in indexes))
+        except tomllib.TOMLDecodeError:
+            continue
+        if candidate != {'skills': {'config': [expected]}}:
+            continue
+        result = ''.join(line for index, line in enumerate(clean) if index not in indexes)
+        after = tomllib.loads(result)
+        remaining = after.get('skills', {}).get('config', [])
+        if expected in remaining:
+            continue
+        after.setdefault('skills', {})['config'] = settings
+        if after == original and remaining == [entry for entry in settings if entry != expected]:
+            return result
+    fail('Cannot locate the owned skill entry without changing other settings')
+
+
 def strip_config_block(text, owned):
+    markers = [line for line in text.splitlines() if line in CONFIG_MARKERS]
+    if owned and markers in ([], [CONFIG_MARKERS[0]], [CONFIG_MARKERS[1]]):
+        return recover_config_block(text, owned)
     remaining, block = strip_block(text, CONFIG_MARKERS)
     if block == owned:
         return remaining
