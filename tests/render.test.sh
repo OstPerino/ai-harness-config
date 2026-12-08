@@ -5,7 +5,11 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP/copy with spaces"
 for item in shared adapters scripts .generated-files; do cp -R "$ROOT/$item" "$TMP/copy with spaces/"; done
+mkdir -p "$TMP/copy with spaces/shared/skills/git-flow/__pycache__" "$TMP/copy with spaces/adapters/codex/skills/frontend-design/__pycache__"
+printf 'runtime cache\n' >"$TMP/copy with spaces/shared/skills/git-flow/__pycache__/fixture.pyc"
+printf 'runtime cache\n' >"$TMP/copy with spaces/adapters/codex/skills/frontend-design/__pycache__/fixture.pyc"
 sh "$TMP/copy with spaces/scripts/render.sh" --output "$TMP/first" >"$TMP/log" 2>&1
+if find "$TMP/first" -name '*.pyc' -print | grep -q .; then echo 'runtime cache was packaged' >&2; exit 1; fi
 sh "$TMP/copy with spaces/scripts/render.sh" --output "$TMP/second" >"$TMP/log" 2>&1
 diff -r "$TMP/first" "$TMP/second"
 diff -r "$ROOT/claude/agents" "$TMP/first/claude/agents"
@@ -16,7 +20,10 @@ printf '\nSynthetic shared rule.\n' >>"$TMP/copy with spaces/shared/rules/global
 if sh "$TMP/copy with spaces/scripts/render.sh" --check >"$TMP/log" 2>&1; then echo 'drift was not detected' >&2; exit 1; fi
 sh "$TMP/copy with spaces/scripts/render.sh" >"$TMP/log" 2>&1
 sh "$TMP/copy with spaces/scripts/render.sh" --check >"$TMP/log" 2>&1
+printf 'user edit\n' >>"$TMP/copy with spaces/codex/agents/test-dev.toml"
 rm "$TMP/copy with spaces/shared/roles/test-dev.md"
+if sh "$TMP/copy with spaces/scripts/render.sh" >"$TMP/log" 2>&1; then echo 'edited stale file removed' >&2; exit 1; fi
+cp "$TMP/first/codex/agents/test-dev.toml" "$TMP/copy with spaces/codex/agents/test-dev.toml"
 if sh "$TMP/copy with spaces/scripts/render.sh" --check >"$TMP/log" 2>&1; then echo 'deleted source was not detected' >&2; exit 1; fi
 sh "$TMP/copy with spaces/scripts/render.sh" >"$TMP/log" 2>&1
 test ! -e "$TMP/copy with spaces/codex/agents/test-dev.toml"

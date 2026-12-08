@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "base_url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ready_selector": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "final_route": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "actions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "click",
+                          "hover",
+                          "press",
+                          "expect_visible",
+                          "expect_hidden"
+                        ]
+                      },
+                      "selector": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "key": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "safe": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "selector",
+                      "safe"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
+                }
+              },
+              "required": [
+                "id",
+                "ready_selector"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "states"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "viewports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 320,
+            "maximum": 3840
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 2160
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 3
+    },
+    "screenshot_dir": {
+      "type": "string",
+      "minLength": 1
+    },
+    "min_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "fail_on_high": {
+      "type": "boolean"
+    },
+    "max_review_iterations": {
+      "const": 1
+    },
+    "design_guidelines": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "allow_remote": {
+      "type": "boolean"
+    },
+    "mask_selectors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "start_command": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "start_timeout_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+    },
+    "scope": {
+      "enum": [
+        "focused",
+        "full"
+      ]
+    }
+  },
+  "required": [
+    "base_url",
+    "routes"
+  ],
+  "additionalProperties": false
+}

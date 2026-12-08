@@ -225,6 +225,10 @@ test. Report without numbers → back to the executor.
 
 ### 5.4 Review — `review`
 
+For code and prompt reviewers, use the text-only dispatch below. For the rendered
+UI subject, use the separate `design-reviewer` dispatch after it; do not impose
+the code-review template or a blanket artifact-write ban on that role.
+
 ```
 {{DELEGATE}} "<reviewer from ## SDD>", prompt: """
 <«Mode: review» as the first line when the reviewer is planner>
@@ -236,9 +240,27 @@ is no re-review.
 """)
 ```
 
-The reviewer writes no files. As soon as its answer arrives, before anything
+The code/prompt reviewer writes no files. As soon as its answer arrives, before anything
 else, write it verbatim to `.sdd/<feature>/<id>-review.md` in the feature
 tree, without your own edits.
+
+For the one visual review, name a new artifact directory and pass the accepted
+direction, scope/config, app access and executor evidence:
+
+```
+{{DELEGATE}} "design-reviewer", prompt: """
+Review the rendered UI once using {{SKILLS_HOME}}/visual-review/SKILL.md.
+Brief/direction: <paths>. Scope/config: <path>. App URL/start/access: <safe details>.
+Executor evidence: <paths>. Write only inside <absolute review artifact directory>:
+screenshots, observations and the skill's validated review.json/review.md.
+Application source is read-only. Do not use the SDD code-review template.
+Return the status and artifact paths. The executor owns fixes and verification;
+there is no re-review.
+""")
+```
+
+Record those artifact paths with the partition. Code-review findings remain
+text-only; visual findings use the skill's structured artifact contract.
 
 ### 5.5 Fix round — `fix (agent <id>)`, exactly one
 
@@ -330,3 +352,22 @@ Stop and write to the owner — don't push through — when:
 - Before saying a partition or the feature is done, apply
   `verification-before-completion`. When a brief asks for tests before code,
   the executor follows `test-driven-development`.
+
+## Rendered frontend acceptance
+
+For visible web changes, carry the scoped contract from
+`{{SKILLS_HOME}}/visual-review/references/workflow.md` through brief and report.
+For a broad redesign the executor inspects a 1–2 screen pilot before rollout;
+this is not an extra independent review. After applicable project gates and
+executor browser checks, dispatch `design-reviewer` once with the direction,
+route/state/viewport coverage and actually viewed screenshots. Its subject is
+the rendered experience; `frontend-reviewer` owns code and tests. Do not review
+the same visual scope again during final integration. Link overlapping findings.
+
+Give findings to the original executor, who fixes them, reruns affected browser
+and project checks, views the updated screenshots and records verification with
+the same IDs. Preserve the first review and scorecard. No re-review, retry loop
+or automatic acceptance. An unavailable browser or missing required evidence is
+BLOCKED visual acceptance; successful code gates do not replace it. Scale the
+review to the affected region for a small CSS correction, without a new design
+approval or whole-product critique.

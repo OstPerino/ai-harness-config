@@ -1,0 +1,45 @@
+#!/bin/sh
+# workbench-guard
+zero=0000000000000000000000000000000000000000
+refuse() {
+  printf 'workbench-guard: %s -> %s: %s, push refused\n' "$1" "$2" "$3" >&2
+  exit 1
+}
+private() {
+  b=$(git config "branch.${1#refs/heads/}.workbenchBaseSha" 2>/dev/null) || b=
+  if [ -n "$b" ]; then
+    git rev-list "$1" --not --remotes "$b"
+  else
+    git rev-list "$1" --not --remotes
+  fi
+}
+tips=$(git for-each-ref --format='%(refname)' refs/heads/workbench/)
+while read -r local_ref local_sha remote_ref _; do
+  [ "$local_sha" != "$zero" ] || continue
+  case "$local_ref $remote_ref" in
+    *refs/heads/workbench/*) refuse "$local_ref" "$remote_ref" 'workbench branches are private' ;;
+  esac
+  [ -n "$tips" ] || continue
+  new=$(git rev-list "$local_sha" --not --remotes)
+  [ -n "$new" ] || continue
+  for w in $tips; do
+    p=$(private "$w")
+    [ -n "$p" ] || continue
+    for c in $new; do
+      case "
+$p
+" in
+        *"
+$c
+"*) refuse "$local_ref" "$remote_ref" "carries unpublished commits of ${w#refs/heads/}" ;;
+      esac
+      msg=$(git log -1 --format=%B "$c")
+      for x in $p; do
+        case $msg in
+          *"$x"*) refuse "$local_ref" "$remote_ref" "commit ${c%"${c#???????}"} message quotes private commit ${x%"${x#???????}"} of ${w#refs/heads/}" ;;
+        esac
+      done
+    done
+  done
+done
+exit 0

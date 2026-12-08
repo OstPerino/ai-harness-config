@@ -36,6 +36,15 @@ Run what the project's CI gates on (from `CODE_STYLE.md` / CI config), typically
 **Read the actual output.** Green means you saw green. A failing gate means the
 issue is not done — fix, don't rationalize. Never claim success you didn't observe.
 
+For visible web UI, use the scoped evidence contract in
+`{{SKILLS_HOME}}/visual-review/references/workflow.md`. Completion needs viewed
+screenshots, affected route/state/viewport coverage, keyboard/overflow and the
+first-use journey where applicable. Reuse the existing one design review; do
+not dispatch it again at issue completion. Corrections need the executor's
+verification against original finding IDs. Missing browser/evidence is BLOCKED
+visual acceptance even when build/tests pass. A small CSS fix needs only its
+focused checks; do not create a new design approval process.
+
 ### 3. Commit, split by scope
 
 Invoke `git-flow` (reference mode) for the exact convention. In short:

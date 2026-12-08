@@ -20,7 +20,7 @@ class InstallerCases(unittest.TestCase):
         self.base = Path(self.temp.name).resolve()
         self.repo = self.base / 'repo with spaces'
         self.repo.mkdir()
-        for name in ['install.sh', 'scripts', 'shared', 'adapters', 'codex', 'claude', '.generated-files']:
+        for name in ['install.sh', 'scripts', 'shared', 'adapters', 'codex', 'claude', '.generated-files', '.generated-hashes.json']:
             source = SOURCE / name
             if source.is_dir():
                 shutil.copytree(source, self.repo / name, ignore=shutil.ignore_patterns('__pycache__'))
@@ -126,7 +126,8 @@ class InstallerCases(unittest.TestCase):
         self.run_install()
         self.assertEqual((claude / 'settings.json').read_text(), 'unchanged')
         manifest = self.manifest()
-        self.assertEqual(len(manifest['links']), 31)
+        self.assertEqual(len(manifest['links']), 36)
+        self.assertTrue({'design-reviewer.toml', 'visual-review'} <= {link['name'] for link in manifest['links']})
         for item in manifest['links']:
             self.assertNotIn(str(self.repo), item['target'])
             self.assertTrue(Path(item['target']).exists())

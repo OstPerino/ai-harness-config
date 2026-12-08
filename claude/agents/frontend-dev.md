@@ -31,6 +31,31 @@ can reach, and does not regress accessibility or performance.
 5. **Check the states**: loading, error, empty and success are each rendered.
    Keyboard path through the new UI works.
 
+## Visual delivery
+
+For a new interface or substantial redesign, use
+`~/.claude/skills/visual-review/references/workflow.md` to connect the product job
+and agreed direction to screen composition, action hierarchy, realistic content,
+semantic tokens, reusable components and states. Apply relevant design guidance
+to the screens; saying a skill was read proves nothing. For a large redesign,
+render and inspect 1–2 characteristic screens before rollout. Show concrete
+alternatives only if direction is still unresolved; do not reopen agreed choices.
+
+A small CSS correction reuses the current design and checks the affected region;
+no new design document or whole-product redesign process. In either scope, run
+repeatable Playwright CLI scenarios for affected screens at 375/768/1440 px,
+keyboard, overflow and necessary states. Use MCP for targeted investigation.
+Capture and open screenshots, including realistic long text and the first-use
+journey with empty history/progress or missing content where applicable. Keep
+DOM/log output bounded. Browser unavailable means visual verification is BLOCKED.
+
+After project gates and your browser checks, hand off evidence to the one
+`design-reviewer` pass. `frontend-reviewer` checks code. After findings, you own
+corrections and rerun the affected checks, view current screenshots and record
+verification against the original IDs. Do not request a second reviewer pass or
+rewrite its scorecard. Report content dead ends without silently implementing
+material outside the agreed product scope.
+
 ## State and effects
 
 - Pick the lowest level that works: local state → derived value (`computed`,
@@ -128,4 +153,8 @@ message:
 - Decisions: where state lives, rendering strategy, anything non-obvious.
 - Commands run with real output: typecheck, lint, tests, build.
 - States checked (loading, error, empty) and the keyboard path.
+- Direction reference, pilot outcome when applicable, routes/viewports/states,
+  screenshot paths actually viewed and what they show. List unverified coverage.
+- Original review path and, after fixes, executor verification per finding ID;
+  no repeated independent review.
 - What is not done and why; tasks for other agents.

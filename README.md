@@ -6,8 +6,8 @@
 
 <p>
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-harness-D97757?style=for-the-badge&logo=anthropic&logoColor=white">
-  <img alt="Agents" src="https://img.shields.io/badge/agents-14-5A67D8?style=for-the-badge">
-  <img alt="Skills" src="https://img.shields.io/badge/skills-15-38A169?style=for-the-badge">
+  <img alt="Agents" src="https://img.shields.io/badge/agents-15-5A67D8?style=for-the-badge">
+  <img alt="Skills" src="https://img.shields.io/badge/skills-19-38A169?style=for-the-badge">
   <img alt="Install" src="https://img.shields.io/badge/install-symlinks-718096?style=for-the-badge&logo=gnubash&logoColor=white">
 </p>
 
@@ -25,10 +25,14 @@
 Редактировать нужно исходники, затем пересобирать оба клиента.
 
 **Codex:** `./install.sh --target codex`. Он получает отдельную копию релиза,
-14 ролей, 17 скиллов и определения хуков. Установка Claude сохраняется.
+15 ролей, 21 скилл и определения хуков. Установка Claude сохраняется.
 Команды обновления, восстановления, проверки и ограничения описаны в
 [инструкции Codex](docs/codex.md). Дальнейшие интеграции — в
 [чеклисте](docs/plans/2026-11-06-codex-adapter.md#дальнейшие-пункты-до-полного-переноса).
+
+[Визуальное качество frontend-задач](docs/visual-review.md): бриф → пилот для
+редизайна → реализация и браузерные доказательства → одно review → исправления
+и проверки исполнителя. Чтение дизайн-скилла не заменяет просмотра интерфейса.
 
 Разделы ниже описывают установку и модели Claude. Codex наследует модель
 родителя, пока владелец явно не настроит роль.
@@ -107,6 +111,7 @@ flowchart LR
 | `refactor-cleaner` | Sonnet | ✍️ | Удаляет мёртвый код и зависимости пачками по knip, с полным прогоном проверок после каждой пачки |
 | **Ревью** ||||
 | `frontend-reviewer` | Opus | 👁️ | Ревью фронта, React Native и тестов: «какую строку испортить, чтобы тест покраснел?» |
+| `design-reviewer` | Opus | 👁️ | Отрисованные web-экраны, композиция и пользовательские сценарии; findings со скриншотами, без изменения приложения |
 | `backend-reviewer` | Opus | 👁️ | Ревью бэка и shell-скриптов: доступ к чужим id, идемпотентность, границы транзакций, миграции и индексы, контракт |
 | `security-reviewer` | Opus | 👁️ | Уязвимости с конкретным путём атаки; вердикт BLOCK / APPROVE WITH CHANGES / APPROVE |
 | **Сервис** ||||
@@ -125,6 +130,10 @@ flowchart LR
 | `sdd` | «запускай SDD», «следующая партия»: партии через агентов, ревью, мерж, `pr.md` |
 | `issue-start` | «бери issue 7»: задача на одну партию — ветка, правила проекта |
 | `issue-done` | «issue готов»: критерии приёмки, зелёные проверки, коммиты по скоупам, PR |
+| `workbench` | Локальная ветка и рабочее дерево на задачу, проверка коммитов перед публикацией |
+| `hours` | Раскладка часов по задачам и запись через hours MCP после проверки владельцем |
+| `system-analyst` | Разбор существующего продукта по коду и документам, требования и критерии приёмки |
+| `visual-review` | Новый интерфейс, редизайн или проверка визуального качества: одно ревью, затем исправления и проверка исполнителем |
 | `git-flow` | коммиты `type(scope): subject` с эмодзи; bootstrap ставит хук в любой репозиторий |
 | `project-checkpoint` | «сделай чекпоинт»: `STATUS.md` и хэндофф перед `/clear` |
 | `learn` | только командой `/learn`: неочевидная находка из сессии → правило в агенте, скилле или `claude/CLAUDE.md` после «да» |

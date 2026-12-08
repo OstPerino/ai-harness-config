@@ -1,0 +1,12 @@
+---
+name: design-reviewer
+description: >
+  Reviews rendered web interfaces and user journeys for hierarchy, composition,
+  typography, responsive behavior, states and fidelity to the agreed design.
+  Uses screenshot evidence and writes review artifacts. Not for frontend code
+  review (frontend-reviewer) or implementation (frontend-dev).
+model: opus
+color: purple
+memory: user
+tools: Read, Grep, Glob, Bash, mcp__playwright__browser_navigate, mcp__playwright__browser_resize, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_evaluate, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_wait_for, mcp__playwright__browser_close
+---

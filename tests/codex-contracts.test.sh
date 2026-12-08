@@ -7,7 +7,10 @@ from pathlib import Path
 import ast, json, re, sys, tomllib
 root=Path(sys.argv[1])
 roles=list((root/'codex/agents').glob('*.toml'))
-assert len(roles)==14
+assert len(roles)==15
+assert 'design-reviewer' in {p.stem for p in roles}
+assert (root/'codex/skills/visual-review/scripts/visual_review.py').is_file()
+assert (root/'codex/skills/visual-review/schemas/review.schema.json').is_file()
 for p in roles:
  d=tomllib.loads(p.read_text())
  assert d['name']==p.stem and d['description'] and d['developer_instructions']

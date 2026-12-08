@@ -148,3 +148,15 @@ approval:
   longer than the code it describes, cut it.
 - The issue body stays the source of decisions; the spec adds the
   implementation layer and links to the issue instead of copying it.
+
+## Visible frontend scope
+
+For new UI or substantial redesign, use
+`{{SKILLS_HOME}}/visual-review/references/workflow.md`: product purpose, composition
+of key screens, action hierarchy, real content (including long localized headings),
+semantic tokens/components and states. For broad redesigns specify a rendered
+pilot on 1–2 characteristic screens before rollout. Offer concrete alternatives
+only for an unresolved direction; preserve existing agreement. A small CSS fix
+needs focused acceptance, not a new design spec. Include first-use empty/content
+availability journeys without expanding product scope. Plan one rendered design
+review and executor verification after fixes; never a second review round.

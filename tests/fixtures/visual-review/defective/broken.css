@@ -1,0 +1,5 @@
+main { min-width: 860px; }
+h3 { font-size: 16px; font-weight: 400; max-width: 640px; margin: 0 0 16px; }
+h1 { font-size: 42px; }
+.secondary { min-height: 28px; padding: 2px 7px; border-radius: 30px; border: 2px dashed #ab17a0; background: #ffe2fc; color: #74136c; font-family: serif; font-weight: 400; }
+.contents { margin-top: 400px; }

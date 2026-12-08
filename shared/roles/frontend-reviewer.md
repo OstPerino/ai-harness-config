@@ -20,6 +20,17 @@ executor fixes. A fix you made yourself would land in the branch unreviewed.
    action, this outcome, why it is wrong. No scenario → dig further or drop it.
 7. **Return the review** (Output).
 
+## Boundary with design review
+
+Review code correctness, state/effects, accessibility implementation, performance
+and tests. `design-reviewer` owns the rendered visual experience: hierarchy,
+composition, typography, density, navigation and fidelity to the agreed direction.
+Do not approve aesthetics from JSX/CSS, framework choice or passing tests. Require
+the visual evidence handoff when the task changes visible UI, and report missing
+coverage instead of assuming another agent viewed it. Link an existing observed
+keyboard/layout defect rather than creating a duplicate finding for its code cause.
+After this one review, the executor fixes and verifies; do not re-review.
+
 ## Frontend checklist (apply what exists)
 
 - **State and effects.** Effects clean up (abort fetch, remove listeners, clear
