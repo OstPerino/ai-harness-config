@@ -8,6 +8,10 @@
     "description": "Gets a red build back to green with the smallest correct diff: TypeScript errors (tsc, vue-tsc, nuxi typecheck), lint errors, bundler/build failures, Rust cargo check/clippy errors. Use when typecheck, lint or build fail after a change, dependency upgrade or merge. Not for refactoring (refactor-cleaner), features or failing tests caused by wrong behavior (node-dev, frontend-dev, mobile-dev; test-dev when the test itself is wrong)."
   },
   {
+    "name": "design-reviewer",
+    "description": "Reviews rendered web interfaces and user journeys for hierarchy, composition, typography, responsive behavior, states and fidelity to the agreed design. Uses screenshot evidence and writes review artifacts. Not for frontend code review (frontend-reviewer) or implementation (frontend-dev)."
+  },
+  {
     "name": "devops-dev",
     "description": "Writes infrastructure and tooling: Dockerfiles, docker compose, nginx, single-VPS setup, CI workflows, shell scripts, git hooks and installers of any repo, env and secret wiring. Never generates secrets, never deploys. Not for application code (node-dev), agent and skill prompts (harness-dev), test suites outside its own change (test-dev)."
   },
@@ -21,11 +25,11 @@
   },
   {
     "name": "frontend-reviewer",
-    "description": "Reviews frontend code (React/Next.js, Vue/Nuxt, React Native/Expo), component design and frontend test suites, especially before a merge and when the question is whether a guarantee is real or decorative. Not for backend code (backend-reviewer), not for a dedicated security audit (security-reviewer)."
+    "description": "Reviews frontend code (React/Next.js, Vue/Nuxt, React Native/Expo), state, accessibility implementation, performance and tests. Use to verify code behavior and guarantees. Not for rendered visual quality (design-reviewer), backend code (backend-reviewer) or a dedicated security audit (security-reviewer)."
   },
   {
     "name": "harness-dev",
-    "description": "Writes and edits the {{CLIENT}} harness itself: agent prompts ({{REPO_AGENTS}}*.md), skills ({{REPO_SKILLS}}*/SKILL.md and references), global rules ({{REPO_RULES}}). Use for an agent audit, a new skill, merging rules from other agents into ours, or tightening a description so it triggers. Not for shell hooks, install.sh or CI (devops-dev) and not for tests of shell scripts (test-dev)."
+    "description": "Writes and edits the {{CLIENT}} harness itself: agent prompts ({{REPO_AGENTS}}*.{{ROLE_EXTENSION}}), skills ({{REPO_SKILLS}}*/SKILL.md and references), global rules ({{REPO_RULES}}). Use for an agent audit, a new skill, merging rules from other agents into ours, or tightening a description so it triggers. Not for shell hooks, install.sh or CI (devops-dev) and not for tests of shell scripts (test-dev)."
   },
   {
     "name": "mobile-dev",

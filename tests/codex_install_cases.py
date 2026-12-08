@@ -20,7 +20,7 @@ class InstallerCases(unittest.TestCase):
         self.base = Path(self.temp.name).resolve()
         self.repo = self.base / 'repo with spaces'
         self.repo.mkdir()
-        for name in ['install.sh', 'scripts', 'shared', 'adapters', 'codex', 'claude', '.generated-files']:
+        for name in ['install.sh', 'scripts', 'shared', 'adapters', 'codex', 'claude', '.generated-files', '.generated-hashes.json']:
             source = SOURCE / name
             if source.is_dir():
                 shutil.copytree(source, self.repo / name, ignore=shutil.ignore_patterns('__pycache__'))
@@ -126,7 +126,8 @@ class InstallerCases(unittest.TestCase):
         self.run_install()
         self.assertEqual((claude / 'settings.json').read_text(), 'unchanged')
         manifest = self.manifest()
-        self.assertEqual(len(manifest['links']), 31)
+        self.assertEqual(len(manifest['links']), 36)
+        self.assertTrue({'design-reviewer.toml', 'visual-review'} <= {link['name'] for link in manifest['links']})
         for item in manifest['links']:
             self.assertNotIn(str(self.repo), item['target'])
             self.assertTrue(Path(item['target']).exists())
@@ -215,6 +216,30 @@ class InstallerCases(unittest.TestCase):
         self.assertFalse((self.codex / 'harness/manifest.json').exists())
         self.assertFalse((self.skills / 'spec').exists())
 
+    def test_interrupted_install_restore_checks_copy_and_preserves_undo(self):
+        self.codex.mkdir(parents=True)
+        hooks = self.codex / 'hooks.json'
+        hooks.write_text('{}')
+        result = self.run_install()
+        backup = Path(next(line.removeprefix('backup: ') for line in result.stdout.splitlines() if line.startswith('backup: ')))
+        lock = self.codex / 'harness/install.lock'
+        lock.mkdir()
+        (lock / 'backup').write_text(str(backup))
+        journal = json.loads((backup / 'journal.json').read_text())
+        copy = backup / next(entry['copy'] for entry in journal if entry['path'] == str(hooks))
+        copy.write_text('corrupt')
+        installed = hooks.read_text()
+        self.run_install('--restore', str(backup), success=False)
+        self.assertEqual(hooks.read_text(), installed)
+        self.assertTrue(lock.exists())
+        copy.write_text('{}')
+        result = self.run_install('--restore', str(backup))
+        self.assertFalse(lock.exists())
+        self.assertEqual(hooks.read_text(), '{}')
+        undo = result.stdout.split('undo backup: ', 1)[1].strip()
+        self.run_install('--restore', undo)
+        self.assertEqual(hooks.read_text(), installed)
+
     def test_restore_rejects_bad_journal_before_any_mutation(self):
         result = self.run_install()
         backup = Path(next(line.removeprefix('backup: ') for line in result.stdout.splitlines() if line.startswith('backup: ')))
@@ -249,6 +274,35 @@ class InstallerCases(unittest.TestCase):
         result = self.run_install(success=False, extra={'AGENTS_SKILLS_HOME': str(self.base / 'unseen-skills')})
         self.assertIn('native discovery root', result.stderr)
         self.assertFalse(self.home.exists())
+
+    def test_concurrent_hook_edit_survives_partial_install_rollback(self):
+        self.codex.mkdir(parents=True)
+        config = self.codex / 'config.toml'
+        config.write_text('[tui]\n')
+        (self.skills / 'brainstorming').mkdir(parents=True)
+        (self.skills / 'brainstorming/SKILL.md').write_text('fixture')
+        script = """
+import importlib.util, pathlib, sys
+source, home = map(pathlib.Path, sys.argv[1:])
+spec = importlib.util.spec_from_file_location('installer', source / 'scripts/install-codex.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+original = module.atomic
+def update(path, content):
+    original(path, content)
+    if path == home / 'config.toml':
+        (home / 'hooks.json').write_text('{"foreign": true}')
+module.atomic = update
+sys.argv = ['install-codex.py']
+module.main()
+"""
+        result = subprocess.run([sys.executable, '-c', script, str(self.repo), str(self.codex)],
+                                env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('File changed during install', result.stderr)
+        self.assertEqual(config.read_text(), '[tui]\n')
+        self.assertEqual((self.codex / 'hooks.json').read_text(), '{"foreign": true}')
+        self.assertFalse((self.codex / 'harness/manifest.json').exists())
 
     def test_source_change_during_snapshot_is_not_published(self):
         script = '''

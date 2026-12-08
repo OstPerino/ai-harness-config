@@ -1,0 +1,18 @@
+{
+  "base_url": "http://127.0.0.1:3000",
+  "routes": [
+    {
+      "id": "home",
+      "path": "/",
+      "states": [
+        {
+          "id": "loaded",
+          "ready_selector": "main"
+        }
+      ]
+    }
+  ],
+  "design_guidelines": [],
+  "mask_selectors": [],
+  "max_review_iterations": 1
+}

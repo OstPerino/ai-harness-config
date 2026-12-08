@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import shlex
 import subprocess
 import sys
@@ -81,6 +82,8 @@ def atomic(path, content):
 
 
 def tree_hash(source):
+    if source.is_symlink() or not source.is_dir():
+        fail('Release source must be an ordinary directory')
     digest = hashlib.sha256()
     for path in sorted(source.rglob('*')):
         if path.is_symlink():
@@ -96,6 +99,38 @@ def no_symlink_parents(path):
     for parent in (path, *path.parents):
         if parent.is_symlink():
             fail('Refusing symlinked installation path: ' + str(parent))
+
+
+def journal_save(state, paths):
+    backups = state / 'backups'
+    backups.mkdir(exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix='install-', dir=backups))
+    journal = []
+    for i, path in enumerate(paths):
+        entry = {'path': str(path), 'kind': 'absent'}
+        if path.is_symlink():
+            entry.update(kind='symlink', target=str(path.readlink()))
+        elif path.is_file():
+            shutil.copy2(path, backup / str(i))
+            entry.update(kind='file', copy=str(i), sha256=hashlib.sha256((backup / str(i)).read_bytes()).hexdigest())
+        elif path.exists():
+            fail('Refusing to replace a directory: ' + str(path))
+        journal.append(entry)
+    atomic(backup / 'journal.json', json_text(journal))
+    return backup, journal
+
+
+def journal_apply(backup, journal):
+    for item in reversed(journal):
+        path = Path(item['path'])
+        if path.is_symlink() or path.is_file():
+            path.unlink()
+        if item['kind'] == 'file':
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(backup / item['copy'], path)
+        elif item['kind'] == 'symlink':
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.symlink_to(item['target'])
 
 
 def restore(args, home, skills):
@@ -126,6 +161,8 @@ def restore(args, home, skills):
             no_symlink_parents(backup / copy)
             if not (backup / copy).is_file():
                 fail('Missing restore copy')
+            if 'sha256' in item and hashlib.sha256((backup / copy).read_bytes()).hexdigest() != item['sha256']:
+                fail('Backup copy was modified')
         elif item.get('kind') == 'symlink':
             if not isinstance(item.get('target'), str) or not item['target'] or '\x00' in item['target']:
                 fail('Invalid restore symlink')
@@ -134,30 +171,45 @@ def restore(args, home, skills):
     if args.dry_run:
         print('restore:', backup)
         return
-    for item in reversed(journal):
-        path = Path(item['path'])
-        if path.is_symlink() or path.is_file():
-            path.unlink()
-        if item['kind'] == 'file':
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(backup / item['copy'], path)
-        elif item['kind'] == 'symlink':
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.symlink_to(item['target'])
-    print('restored:', backup)
+    undo, current = journal_save(state, [Path(item['path']) for item in journal])
+    try:
+        journal_apply(backup, journal)
+    except BaseException:
+        journal_apply(undo, current)
+        raise
+    print('restored:', backup, 'undo backup:', undo)
+
+
+def file_state(path):
+    if path.is_symlink():
+        return path.readlink()
+    if path.is_file():
+        return path.read_bytes()
+    if path.exists():
+        fail('Expected a file or link: ' + str(path))
+    return None
 
 
 def install(args, home, skills, staging):
     state = home / 'harness'
     for path in (home, home / 'agents', state / 'releases', state / 'backups', skills):
         no_symlink_parents(path)
-    if (state / 'install.lock').exists():
-        fail('Interrupted operation owns ' + str(state / 'install.lock'))
+    lock = state / 'install.lock'
+    if lock.exists() or lock.is_symlink():
+        no_symlink_parents(lock / 'backup')
+        if not args.restore or read(lock / 'backup') != os.path.abspath(args.restore):
+            fail('Interrupted operation owns ' + str(lock) + '; restore its recorded backup')
+        restore(args, home, skills)
+        if not args.dry_run:
+            (lock / 'backup').unlink()
+            lock.rmdir()
+        return
     if args.restore:
         restore(args, home, skills)
         return
     manifest_path = state / 'manifest.json'
     no_symlink_parents(manifest_path)
+    watched = {path: file_state(path) for path in [manifest_path, *(home / name for name in ('config.toml', 'AGENTS.md', 'hooks.json'))]}
     old = json.loads(read(manifest_path, '{}'))
     if not isinstance(old, dict):
         fail('Invalid manifest')
@@ -229,6 +281,7 @@ def install(args, home, skills, staging):
             if path.is_dir() and (path / 'SKILL.md').is_file():
                 desired[skills / path.name] = (str(release / 'skills' / path.name), 'skill')
         for path, (target, _) in desired.items():
+            watched[path] = file_state(path)
             if path.is_symlink():
                 if str(path.readlink()) != old_links.get(path):
                     fail('Foreign or modified symlink: ' + str(path))
@@ -288,6 +341,7 @@ def install(args, home, skills, staging):
             link_changes[path] = target
     for path, target in old_links.items():
         if path not in desired and path.is_symlink() and str(path.readlink()) == target:
+            watched[path] = Path(target)
             link_changes[path] = None
     for path in changes:
         if path.exists() and not path.is_file():
@@ -303,19 +357,16 @@ def install(args, home, skills, staging):
         fail('Another install or interrupted operation owns ' + str(lock))
     backup = None
     journal = []
+    touched = set()
+    keep_marker = False
+
+    def begin_change(path):
+        no_symlink_parents(path.parent)
+        if file_state(path) != watched[path]:
+            fail('File changed during install: ' + str(path))
+        touched.add(str(path))
+
     try:
-        backups = state / 'backups'
-        backups.mkdir(exist_ok=True)
-        backup = Path(tempfile.mkdtemp(prefix='install-', dir=backups))
-        for i, path in enumerate(list(changes) + list(link_changes)):
-            entry = {'path': str(path), 'kind': 'absent'}
-            if path.is_symlink():
-                entry.update(kind='symlink', target=str(path.readlink()))
-            elif path.is_file():
-                shutil.copy2(path, backup / str(i))
-                entry.update(kind='file', copy=str(i))
-            journal.append(entry)
-        atomic(backup / 'journal.json', json_text(journal))
         if not args.uninstall and not release.exists():
             stage = Path(tempfile.mkdtemp(prefix='.release-', dir=state))
             try:
@@ -326,39 +377,44 @@ def install(args, home, skills, staging):
                 os.replace(stage / 'content', release)
             finally:
                 shutil.rmtree(stage)
+        for path, before in watched.items():
+            if file_state(path) != before:
+                fail('File changed during install planning: ' + str(path))
+        backup, journal = journal_save(state, list(changes) + list(link_changes))
+        atomic(lock / 'backup', str(backup))
+        print('recovery journal:', backup, flush=True)
         count = 0
         for path, text in changes.items():
             if path == manifest_path:
                 continue
+            begin_change(path)
             atomic(path, text)
             count += 1
             if os.environ.get('HARNESS_TEST_FAIL_AFTER') == str(count):
                 raise OSError('Injected installation failure')
         for path, target in link_changes.items():
+            begin_change(path)
             path.parent.mkdir(parents=True, exist_ok=True)
             if path.is_symlink():
                 path.unlink()
             if target is not None:
                 path.symlink_to(target)
         if manifest_path in changes:
+            begin_change(manifest_path)
             if changes[manifest_path] is None:
                 manifest_path.unlink()
             else:
                 atomic(manifest_path, changes[manifest_path])
     except BaseException:
         if backup is not None:
-            for entry in reversed(journal):
-                path = Path(entry['path'])
-                if path.is_symlink() or path.is_file():
-                    path.unlink()
-                if entry['kind'] == 'file':
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(backup / entry['copy'], path)
-                elif entry['kind'] == 'symlink':
-                    path.symlink_to(entry['target'])
+            keep_marker = True
+            journal_apply(backup, [entry for entry in journal if entry['path'] in touched])
+            keep_marker = False
         raise
     finally:
-        lock.rmdir()
+        if not keep_marker:
+            (lock / 'backup').unlink(missing_ok=True)
+            lock.rmdir()
     print('backup:', backup)
     if not args.uninstall:
         print('Restart Codex; review and trust the installed definitions with /hooks. No trust records or sandbox settings were changed.')
@@ -399,7 +455,12 @@ def main():
             os.close(fd)
 
 
+def interrupted(signum, frame):
+    raise InterruptedError('Installation interrupted by signal ' + str(signum))
+
+
 if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, interrupted)
     try:
         main()
     except (ValueError, OSError, TypeError, KeyError, AttributeError, subprocess.CalledProcessError) as error:

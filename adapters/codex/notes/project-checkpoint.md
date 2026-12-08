@@ -1,0 +1,1 @@
+For work repositories, hide local notes with `.git/info/exclude`, not the team's `.gitignore`; this specializes the generic ignore steps below. Keep `.claude/context/STATUS.md` as an ordinary file. If it is a symlink, report the incompatibility with the shared startup hook instead of silently replacing it.

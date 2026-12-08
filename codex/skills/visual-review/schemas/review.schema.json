@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "review_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commit_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "application_url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "review_iterations": {
+      "const": 1
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "route": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          },
+          "viewport": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "BLOCKED"
+            ]
+          },
+          "screenshot": {
+            "type": "string",
+            "minLength": 1
+          },
+          "viewed": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1
+          },
+          "critical_flow_failed": {
+            "type": "boolean"
+          },
+          "major_layout_defect": {
+            "type": "boolean"
+          },
+          "requested_path": {
+            "type": "string"
+          },
+          "final_path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "route",
+          "state",
+          "viewport",
+          "status",
+          "viewed",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "scores": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "visual_hierarchy": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "layout": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "typography": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "color_consistency": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "component_consistency": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "responsive_design": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "interaction_quality": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            },
+            "product_polish": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "explanation": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "explanation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "visual_hierarchy",
+            "layout",
+            "typography",
+            "color_consistency",
+            "component_consistency",
+            "responsive_design",
+            "interaction_quality",
+            "product_polish"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "weights": {
+      "type": "object",
+      "properties": {
+        "visual_hierarchy": {
+          "const": 0.15
+        },
+        "layout": {
+          "const": 0.15
+        },
+        "typography": {
+          "const": 0.1
+        },
+        "color_consistency": {
+          "const": 0.1
+        },
+        "component_consistency": {
+          "const": 0.1
+        },
+        "responsive_design": {
+          "const": 0.15
+        },
+        "interaction_quality": {
+          "const": 0.15
+        },
+        "product_polish": {
+          "const": 0.1
+        }
+      },
+      "required": [
+        "visual_hierarchy",
+        "layout",
+        "typography",
+        "color_consistency",
+        "component_consistency",
+        "responsive_design",
+        "interaction_quality",
+        "product_polish"
+      ],
+      "additionalProperties": false
+    },
+    "overall_score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "BLOCKER",
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ]
+          },
+          "route": {
+            "type": "string",
+            "minLength": 1
+          },
+          "viewport": {
+            "type": "string",
+            "minLength": 1
+          },
+          "region": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "correction": {
+            "type": "string",
+            "minLength": 1
+          },
+          "acceptance": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "RESOLVED",
+              "REGRESSED",
+              "ACCEPTED"
+            ]
+          },
+          "authorization": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "severity",
+          "route",
+          "viewport",
+          "region",
+          "description",
+          "impact",
+          "evidence",
+          "correction",
+          "acceptance",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "information_architecture": {
+      "type": "string",
+      "minLength": 1
+    },
+    "final_status": {
+      "enum": [
+        "PASSED",
+        "FAILED",
+        "BLOCKED"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "focused",
+        "full"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "review_id",
+    "timestamp",
+    "commit_hash",
+    "application_url",
+    "review_iterations",
+    "summary",
+    "coverage",
+    "scores",
+    "weights",
+    "overall_score",
+    "findings",
+    "limitations",
+    "information_architecture",
+    "final_status"
+  ],
+  "additionalProperties": false
+}

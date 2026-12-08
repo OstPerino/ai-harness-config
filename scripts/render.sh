@@ -45,7 +45,7 @@ for client in claude codex; do
       ' >"$tmp/build/$client/agents/$name.toml"
     fi
   done
-  find "$ROOT/shared/skills" -type f | LC_ALL=C sort >"$tmp/sources"
+  find "$ROOT/shared/skills" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | LC_ALL=C sort >"$tmp/sources"
   while IFS= read -r src; do
     rel=${src#"$ROOT/shared/skills/"}
     dest=$tmp/build/$client/skills/$rel
@@ -57,11 +57,15 @@ for client in claude codex; do
     if [ "$client" = codex ] && [ "$(basename "$dest")" = SKILL.md ]; then
       awk 'NR==1 {fm=1; print; next} fm && /^---$/ {fm=0} fm && /^(disable-model-invocation|argument-hint):/ {next} {print}' "$dest" >"$tmp/skill"
       cp "$tmp/skill" "$dest"
-      cat "$ROOT/adapters/codex/instructions.md" >>"$dest"
+      note="$ROOT/adapters/codex/notes/$(basename "$(dirname "$dest")").md"
+      if [ -f "$note" ]; then
+        awk -v note="$note" 'NR>1 && /^---$/ && !inserted {print; print ""; while ((getline line < note)>0) print line; close(note); inserted=1; next} {print}' "$dest" >"$tmp/skill"
+        cp "$tmp/skill" "$dest"
+      fi
     fi
   done <"$tmp/sources"
   if [ -d "$ROOT/adapters/$client/skills" ]; then
-    find "$ROOT/adapters/$client/skills" -type f | LC_ALL=C sort >"$tmp/overrides"
+    find "$ROOT/adapters/$client/skills" -type f ! -name '*.pyc' ! -path '*/__pycache__/*' | LC_ALL=C sort >"$tmp/overrides"
     while IFS= read -r src; do
       rel=${src#"$ROOT/adapters/$client/skills/"}
       dest=$tmp/build/$client/skills/$rel
@@ -86,12 +90,13 @@ done
 find "$tmp/build" -type f | sed "s|^$tmp/build/||" | LC_ALL=C sort >"$tmp/list"
 python3 - "$tmp" "$out" "$mode" <<'PY'
 from pathlib import Path
-import os, shutil, sys, tempfile
+import hashlib, json, os, shutil, sys, tempfile
 temp, out = map(Path, sys.argv[1:3])
 out = out.resolve()
 mode = sys.argv[3]
 manifest = out / '.generated-files'
-if manifest.is_symlink():
+hashfile = out / '.generated-hashes.json'
+if manifest.is_symlink() or hashfile.is_symlink():
     raise SystemExit('render: symlinked generated file manifest')
 current = (temp / 'list').read_text().splitlines()
 previous = manifest.read_text().splitlines() if manifest.exists() else []
@@ -103,11 +108,18 @@ for rel in set(previous + current):
     if any(p.is_symlink() for p in (dest, *dest.parents) if p != out.parent):
         raise SystemExit('render: symlink in output path: ' + rel)
 stale = sorted(set(previous) - set(current))
+hashes = {rel: hashlib.sha256((temp / 'build' / rel).read_bytes()).hexdigest() for rel in current}
+hash_text = json.dumps(hashes, indent=2, sort_keys=True) + '\n'
+previous_hashes = json.loads(hashfile.read_text()) if hashfile.exists() else {}
+for rel in stale:
+    path = out / rel
+    if path.exists() and (not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != previous_hashes.get(rel)):
+        raise SystemExit('render: refusing to remove changed or unverified generated file: ' + rel)
 different = [rel for rel in current if not (out / rel).is_file() or (out / rel).read_bytes() != (temp / 'build' / rel).read_bytes()]
 if mode == 'check':
     for rel in different + stale:
         print('render: differs ' + rel, file=sys.stderr)
-    if different or stale or not manifest.exists() or manifest.read_bytes() != (temp / 'list').read_bytes():
+    if different or stale or not hashfile.exists() or hashfile.read_text() != hash_text or not manifest.exists() or manifest.read_bytes() != (temp / 'list').read_bytes():
         raise SystemExit('render: generated files need rebuilding')
 else:
     for rel in stale:
@@ -124,12 +136,14 @@ else:
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(temp / 'build' / rel, dest)
-    fd, pending = tempfile.mkstemp(prefix='.generated-', dir=out)
-    os.close(fd)
-    try:
-        shutil.copy2(temp / 'list', pending)
-        os.replace(pending, manifest)
-    finally:
-        Path(pending).unlink(missing_ok=True)
+    (temp / 'hashes').write_text(hash_text)
+    for source, target in [(temp / 'hashes', hashfile), (temp / 'list', manifest)]:
+        fd, pending = tempfile.mkstemp(prefix='.generated-', dir=out)
+        os.close(fd)
+        try:
+            shutil.copy2(source, pending)
+            os.replace(pending, target)
+        finally:
+            Path(pending).unlink(missing_ok=True)
 PY
 printf 'render: %s ok\n' "$mode"

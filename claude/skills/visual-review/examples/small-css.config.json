@@ -1,0 +1,18 @@
+{
+  "base_url": "http://127.0.0.1:3000",
+  "scope": "focused",
+  "routes": [
+    {
+      "id": "home",
+      "path": "/",
+      "states": [
+        {
+          "id": "long-heading",
+          "ready_selector": "main h1"
+        }
+      ]
+    }
+  ],
+  "design_guidelines": ["small-css.md"],
+  "max_review_iterations": 1
+}

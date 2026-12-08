@@ -23,6 +23,13 @@ concern, or the stack detected in the project. Available domains are `style`,
 `color`, `typography`, `google-fonts`, `product`, `landing`, `ux`, `icons`,
 `chart`, `gsap`, `react` and `web`; use `--help` for stack names and options.
 
+For substantial visual work, start with the product job and composition problem:
+search relevant product/layout, typography and interaction guidance. Record which
+decision each useful result informed, then validate it on rendered screens. A
+form-label query alone cannot justify a whole-screen design. Ignore irrelevant
+catalog advice; an accepted brief and real product content take precedence.
+A small CSS correction needs only guidance relevant to that correction.
+
 For a new visual direction, combine these references with `frontend-design`
 when available. Generate a design-system proposal only when the task needs one:
 
@@ -41,8 +48,12 @@ only when the task includes saving a design system; pass `--output-dir` with the
 project root explicitly. Read existing design-system files first. Do not use
 `--force` unless replacing them is part of the authorized task.
 
-Use Playwright MCP, when available, to inspect the actual UI, keyboard behavior,
-responsive layout and screenshots. Catalog matches do not prove that the
-implemented interface works.
+Follow `../visual-review/references/workflow.md` for the evidence handoff.
+Prefer reproducible Playwright CLI scenarios for bulk checks/screenshots and MCP
+for targeted investigation. Actually open screenshots of the scoped layouts,
+keyboard states and responsive viewports. Catalog matches and skill reads do
+not prove that the implemented interface works. Browser unavailable is BLOCKED
+visual verification. After one independent review, the executor fixes and
+verifies; do not introduce a second review.
 
 Upstream revision, retained files and audit scope are recorded in [SOURCE.md](SOURCE.md).

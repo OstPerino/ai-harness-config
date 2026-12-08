@@ -33,3 +33,22 @@ Parallel work is allowed only for independent partitions when the project and ow
 Check acceptance one item at a time, update the checkpoint and prepare the PR description using `references/pr.md` when applicable. Include exact checks and unverified limitations. Push/open/merge only within existing user authorization and project policy. Actual-tool attribution follows the repository. Leave integration credentials and private work names out of public artifacts.
 
 For React Native / Expo partitions, use `mobile-dev` as executor and `frontend-reviewer` as reviewer.
+
+## Rendered frontend acceptance
+
+For visible web changes, carry the scoped contract from
+`~/.agents/skills/visual-review/references/workflow.md` through brief and report.
+For a broad redesign the executor inspects a 1–2 screen pilot before rollout;
+this is not an extra independent review. After applicable project gates and
+executor browser checks, dispatch `design-reviewer` once with the direction,
+route/state/viewport coverage and actually viewed screenshots. Its subject is
+the rendered experience; `frontend-reviewer` owns code and tests. Do not review
+the same visual scope again during final integration. Link overlapping findings.
+
+Give findings to the original executor, who fixes them, reruns affected browser
+and project checks, views the updated screenshots and records verification with
+the same IDs. Preserve the first review and scorecard. No re-review, retry loop
+or automatic acceptance. An unavailable browser or missing required evidence is
+BLOCKED visual acceptance; successful code gates do not replace it. Scale the
+review to the affected region for a small CSS correction, without a new design
+approval or whole-product critique.

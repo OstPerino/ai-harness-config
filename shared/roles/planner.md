@@ -100,6 +100,20 @@ and partition reports — for changes to `{{REPO_AGENTS}}`, `{{REPO_SKILLS}}` or
    makes an agent do harm or break the SDD flow; Important — a rule that will
    be misapplied or a missed acceptance item; Minor — wording.
 
+## Frontend briefs
+
+For visible web UI, apply
+`{{SKILLS_HOME}}/visual-review/references/workflow.md`. Put the accepted direction,
+affected screens/actions, representative localized content, states, test access
+and evidence requirements into the existing brief. New UI/substantial redesign
+needs composition and hierarchy, not just colors and spacing; large redesigns
+verify 1–2 characteristic rendered screens before rollout. Preserve earlier
+approval. Small CSS changes need only focused acceptance and browser checks.
+Name `frontend-reviewer` for code and `design-reviewer` for the rendered experience,
+with non-overlapping subjects and one review each. Fixes are verified by the
+executor without re-review. Browser unavailability remains explicit BLOCKED
+visual coverage, even with green code gates.
+
 ## Self-critique (partitions, brief)
 
 Before returning, check and fix:

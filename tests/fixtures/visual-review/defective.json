@@ -1,0 +1,51 @@
+{
+  "base_url": "http://127.0.0.1:41783",
+  "routes": [
+    {
+      "id": "overview",
+      "path": "/defective/index.html",
+      "states": [
+        {
+          "id": "default",
+          "ready_selector": "#main"
+        },
+        {
+          "id": "feedback",
+          "ready_selector": "#main",
+          "actions": [
+            {
+              "type": "hover",
+              "selector": "#start",
+              "safe": true
+            },
+            {
+              "type": "press",
+              "selector": "#start",
+              "key": "Enter",
+              "safe": true
+            },
+            {
+              "type": "expect_visible",
+              "selector": "#result",
+              "safe": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter",
+      "path": "/defective/chapter.html",
+      "states": [
+        {
+          "id": "default",
+          "ready_selector": "#main"
+        }
+      ]
+    }
+  ],
+  "design_guidelines": [
+    "Purpose: help a first-time learner find available material and complete one exercise.",
+    "Direction: restrained learning interface, clear next action, readable long Russian headings, semantic surface and action colors."
+  ]
+}
